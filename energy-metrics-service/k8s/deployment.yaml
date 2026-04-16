@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: energy-metrics-service
+  labels:
+    app: energy-metrics-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: energy-metrics-service
+  template:
+    metadata:
+      labels:
+        app: energy-metrics-service
+    spec:
+      containers:
+        - name: energy-metrics-service
+          image: energy-metrics-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: TELEGRAM_SERVICE_URL
+              value: "http://telegram-service.default.svc:8080"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: energy-metrics-service-db-secret
+                  key: url
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: energy-metrics-service-db-secret
+                  key: username
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: energy-metrics-service-db-secret
+                  key: password
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
